@@ -16,7 +16,7 @@ import { conditionIcon, formatPrecipitation, formatTemperature, formatWind } fro
  * «, осадки за час: 0.6 мм». Всё собирается из функций части 1.
  */
 export function formatCurrent(current: CurrentWeather, unit: TemperatureUnit = "celsius"): string {
-  throw new Error("Не реализовано: formatCurrent");
+  return conditionIcon(current.conditionId) + " " + weatherLines(current, unit).join(", ");
 }
 
 /**
@@ -29,7 +29,22 @@ export function formatCurrent(current: CurrentWeather, unit: TemperatureUnit = "
  * weatherArt(800) // WEATHER_ART.clear
  */
 export function weatherArt(id: number): readonly string[] {
-  throw new Error("Не реализовано: weatherArt");
+  switch (Math.floor(id / 100)) {
+    case 2:
+      return WEATHER_ART.storm;
+    case 3:
+      return WEATHER_ART.drizzle;
+    case 5:
+      return WEATHER_ART.rain;
+    case 6:
+      return WEATHER_ART.snow;
+    case 7:
+      return WEATHER_ART.fog;
+    case 8:
+      return id === 800 ? WEATHER_ART.clear : WEATHER_ART.clouds;
+    default:
+      return WEATHER_ART.unknown;
+  }
 }
 
 /**
@@ -42,7 +57,9 @@ export function weatherArt(id: number): readonly string[] {
  * // " /\\            Дом\n/__\\"
  */
 export function besideArt(art: readonly string[], lines: readonly string[]): string {
-  throw new Error("Не реализовано: besideArt");
+  return Array.from({ length: Math.max(art.length, lines.length) }, (_, i) =>
+    ((art[i] ?? "").padEnd(ART_WIDTH) + "  " + (lines[i] ?? "")).trimEnd(),
+  ).join("\n");
 }
 
 /**
@@ -56,7 +73,7 @@ export function besideArt(art: readonly string[], lines: readonly string[]): str
  *   осадки за час: 0.6 мм           — только если precipitation > 0
  */
 export function formatCard(city: City, current: CurrentWeather, unit: TemperatureUnit = "celsius"): string {
-  throw new Error("Не реализовано: formatCard");
+  return besideArt(weatherArt(current.conditionId), [cityLabel(city), ...weatherLines(current, unit)]);
 }
 
 /**
@@ -74,7 +91,7 @@ export abstract class ForecastFormatter {
    * formatDay на каждый день. Строки соединяются через "\n".
    */
   format(forecast: CityForecast): string {
-    throw new Error("Не реализовано: ForecastFormatter.format");
+    return [cityLabel(forecast.city), ...forecast.days.map((day) => this.formatDay(day))].join("\n");
   }
 }
 
@@ -88,7 +105,15 @@ export abstract class ForecastFormatter {
  */
 export class CompactFormatter extends ForecastFormatter {
   protected formatDay(day: DayForecast): string {
-    throw new Error("Не реализовано: CompactFormatter.formatDay");
+    return (
+      day.date.slice(5) +
+      "  " +
+      formatTemperature(day.min, this.unit) +
+      " … " +
+      formatTemperature(day.max, this.unit) +
+      "  " +
+      day.description
+    );
   }
 }
 
@@ -103,11 +128,47 @@ export class CompactFormatter extends ForecastFormatter {
  */
 export class DetailedFormatter extends ForecastFormatter {
   protected formatDay(day: DayForecast): string {
-    throw new Error("Не реализовано: DetailedFormatter.formatDay");
+    return (
+      day.date +
+      ": " +
+      day.description +
+      ", " +
+      formatTemperature(day.min, this.unit) +
+      " … " +
+      formatTemperature(day.max, this.unit) +
+      ", осадки: " +
+      formatPrecipitation(day.precipitation)
+    );
   }
 
   /** Вызывает родительский format через super и дописывает строку «Итого». */
   override format(forecast: CityForecast): string {
-    throw new Error("Не реализовано: DetailedFormatter.format");
+    const text = super.format(forecast);
+    const summary = summarize(forecast.days);
+    if (!summary) return text;
+    return (
+      text +
+      "\nИтого: от " +
+      formatTemperature(summary.min, this.unit) +
+      " до " +
+      formatTemperature(summary.max, this.unit) +
+      ", осадки: " +
+      formatPrecipitation(summary.totalPrecipitation) +
+      ", дождливых дней: " +
+      summary.rainyDays +
+      ", теплее всего " +
+      summary.warmestDate.slice(5)
+    );
   }
+}
+
+function weatherLines(c: CurrentWeather, unit: TemperatureUnit) {
+  const lines = [
+    formatTemperature(c.temperature, unit) + " (ощущается " + formatTemperature(c.feelsLike, unit) + ")",
+    c.description,
+    "ветер " + formatWind(c.windSpeed, c.windDegrees),
+    "влажность " + c.humidity + " %",
+  ];
+  if (c.precipitation > 0) lines.push("осадки за час: " + formatPrecipitation(c.precipitation));
+  return lines;
 }

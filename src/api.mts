@@ -63,7 +63,7 @@ export function isOptionalAmount(value: unknown): value is RawAmount | undefined
  */
 export async function fetchJson(url: URL): Promise<unknown> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error("HTTP " + response.status);
+  if (!response.ok) throw new HttpError(response.status, url.origin + url.pathname);
   return response.json();
 }
 
