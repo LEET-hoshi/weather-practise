@@ -1,3 +1,4 @@
+import { styleText } from "node:util";
 // Часть 4 (урок 4). Оформление: функция для текущей погоды, абстрактный класс и наследники для прогноза.
 import { ART_WIDTH, WEATHER_ART } from "./art.mts";
 import { cityLabel, summarize } from "./forecast.mts";
@@ -171,4 +172,41 @@ function weatherLines(c: CurrentWeather, unit: TemperatureUnit) {
   ];
   if (c.precipitation > 0) lines.push("осадки за час: " + formatPrecipitation(c.precipitation));
   return lines;
+}
+
+export class ChartFormatter extends ForecastFormatter {
+  private minimum = 0;
+  private width = 1;
+
+  override format(forecast: CityForecast): string {
+    const summary = summarize(forecast.days);
+    if (summary) {
+      this.minimum = summary.min;
+      this.width = Math.max(1, Math.round((summary.max - summary.min) * 2));
+    }
+    return super.format(forecast);
+  }
+
+  protected formatDay(day: DayForecast): string {
+    const start = Math.round((day.min - this.minimum) * 2);
+    const end = Math.round((day.max - this.minimum) * 2);
+    const bar = " ".repeat(start) + "█".repeat(Math.max(1, end - start));
+    const range = formatTemperature(day.min, this.unit) + " … " + formatTemperature(day.max, this.unit);
+    return day.date.slice(5) + "  " + bar.padEnd(this.width) + "  " + range;
+  }
+}
+
+export function coloredWeatherArt(id: number): string[] {
+  const art = weatherArt(id);
+  const color =
+    art === WEATHER_ART.clear
+      ? "yellow"
+      : art === WEATHER_ART.rain || art === WEATHER_ART.drizzle
+        ? "blue"
+        : art === WEATHER_ART.storm
+          ? "magenta"
+          : art === WEATHER_ART.snow
+            ? "cyan"
+            : "gray";
+  return art.map((line) => styleText(color, line.padEnd(ART_WIDTH)));
 }

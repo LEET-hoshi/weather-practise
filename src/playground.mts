@@ -32,3 +32,12 @@ started = performance.now();
 await Promise.all(names.map((name) => slowRequest(name, 300)));
 console.log(`параллельно: ${Math.round(performance.now() - started)} мс`);
 // Первый запуск подтвердил порядок 1, 5, 4, 2, 3. Замеры 939 и 313 мс дали ускорение в 3 раза.
+
+import { besideArt, ChartFormatter, coloredWeatherArt } from "./formatters.mts";
+import { groupByDay } from "./forecast.mts";
+import { SAMPLE } from "./sample.mts";
+
+const kazan = SAMPLE[1];
+console.log(new ChartFormatter().format({ city: kazan.city, days: groupByDay(kazan.forecast) }));
+console.log(besideArt(coloredWeatherArt(800), ["Казань, RU", "ясно"]));
+console.log(besideArt(coloredWeatherArt(500), ["Казань, RU", "дождь"]));
