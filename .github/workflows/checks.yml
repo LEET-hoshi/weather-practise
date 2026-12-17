@@ -1,0 +1,28 @@
+﻿name: Weather checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - run: npm test
+      - name: Offline demo
+        run: |
+          printf 'add Москва\nadd Казань\nshow\ntop\nforecast 2\nrain\ncity Казань\nexit\n' | npm run offline
+          npx tsx src/playground.mts
