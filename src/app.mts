@@ -1,7 +1,7 @@
 // Часть 5. Консольное приложение: разбор команд и их выполнение.
 import { loadMany } from "./api.mts";
 import { describeError } from "./errors.mts";
-import { addCity, cityLabel, rankByTemperature, removeCity, sameCity } from "./forecast.mts";
+import { addCity, cityLabel, rankByTemperature, removeCity, sameCity, summarize } from "./forecast.mts";
 import { CompactFormatter, DetailedFormatter, formatCard, formatCurrent } from "./formatters.mts";
 import type { City, CityWeather, Command, TemperatureUnit, WeatherProvider } from "./types.mts";
 import { assertNever, formatTemperature, parseCoordinates } from "./units.mts";
@@ -19,6 +19,7 @@ export const HELP_TEXT = [
   "  remove <город>    убрать город из списка",
   "  list              показать список городов",
   "  show              погода сейчас во всех городах списка",
+  "  rain              число дождливых дней в прогнозе по каждому городу",
   "  top               рейтинг городов списка: где сейчас теплее",
   "  forecast [дней]   краткий прогноз по всем городам (1–5 дней, по умолчанию 3)",
   "  city <город>      погода сейчас и подробный прогноз для любого города",
@@ -94,6 +95,7 @@ export function parseCommand(line: string): Command {
       }
     case "list":
     case "show":
+    case "rain":
     case "top":
     case "help":
     case "exit":
@@ -191,6 +193,8 @@ export class WeatherApp {
           return this.list();
         case "show":
           return await this.show();
+        case "rain":
+          return await this.rain();
         case "top":
           return await this.top();
         case "forecast":
@@ -259,6 +263,18 @@ export class WeatherApp {
       (r, i) => i + 1 + ". " + r.city.name + "  " + formatTemperature(r.current.temperature, this.unit),
     );
     return [...lines, ...errors].join("\n") || EMPTY_LIST_TEXT;
+  }
+  private async rain() {
+    const results = await loadMany(this.items, (city) => this.provider.getForecast(city));
+    return (
+      results
+        .map((r) => {
+          const label = cityLabel(r.city) + ": ";
+          if (r.status === "error") return label + describeError(r.error);
+          return label + "дождливых дней: " + (summarize(r.value)?.rainyDays ?? 0);
+        })
+        .join("\n") || EMPTY_LIST_TEXT
+    );
   }
   private async forecast(days: number) {
     const results = await loadMany(this.items, (c) => this.provider.getForecast(c));
