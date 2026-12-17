@@ -114,8 +114,7 @@ export interface CityWeather {
  * `T` — что именно загружали: текущую погоду или прогноз.
  */
 export type LoadResult<T> =
-  | { status: "ok"; city: City; value: T }
-  | { status: "error"; city: City; error: unknown };
+  { status: "ok"; city: City; value: T } | { status: "error"; city: City; error: unknown };
 
 /** Источник данных о погоде. Реализации — в providers.mts (часть 4). */
 export interface WeatherProvider {
@@ -137,6 +136,7 @@ export type Command =
   | { type: "units"; unit: TemperatureUnit }
   | { type: "list" }
   | { type: "show" }
+  | { type: "rain" }
   | { type: "top" }
   | { type: "help" }
   | { type: "exit" }

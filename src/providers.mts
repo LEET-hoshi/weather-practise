@@ -107,7 +107,13 @@ export class CachedProvider implements WeatherProvider {
   }
 
   getCurrent(city: City): Promise<CurrentWeather> {
-    return this.cached(this.current, this.key(city), () => this.inner.getCurrent(city));
+    const key = this.key(city);
+    return this.cached(this.current, key, async () => {
+      const weather = await this.inner.getCurrent(city);
+      // Отсчитываем десять минут от успешной загрузки. Таймер не задерживает выход из CLI.
+      setTimeout(() => this.current.delete(key), 10 * 60 * 1000).unref();
+      return weather;
+    });
   }
 
   getForecast(city: City): Promise<DayForecast[]> {
